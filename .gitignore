@@ -1,0 +1,21 @@
+# Build outputs
+bin/
+obj/
+
+# Visual Studio/JetBrains IDE
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.iml
+*.DotSettings.user
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Generated (if any stray root-level artifacts)
+generated-cddl/
+

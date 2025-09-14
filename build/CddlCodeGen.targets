@@ -1,0 +1,33 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Defaults -->
+  <PropertyGroup>
+    <CddlNamespace Condition=" '$(CddlNamespace)' == '' ">$(RootNamespace)</CddlNamespace>
+    <!-- Default to obj/generated-cddl relative path to avoid platform-specific path issues -->
+    <CddlGenOutputDir Condition=" '$(CddlGenOutputDir)' == '' ">$(MSBuildProjectExtensionsPath)generated-cddl</CddlGenOutputDir>
+    <!-- Normalize to absolute path. Treat UNC (\\server\share) as rooted even on non-Windows. -->
+    <ResolvedCddlGenOutputDir Condition="$([System.IO.Path]::IsPathRooted('$(CddlGenOutputDir)')) Or $([System.String]::Copy('$(CddlGenOutputDir)').StartsWith('\\\\'))">$(CddlGenOutputDir)</ResolvedCddlGenOutputDir>
+    <ResolvedCddlGenOutputDir Condition=" '$(ResolvedCddlGenOutputDir)' == '' ">$([System.IO.Path]::GetFullPath('$(CddlGenOutputDir)', '$(MSBuildProjectDirectory)'))</ResolvedCddlGenOutputDir>
+    <CddlGeneratorProject Condition=" '$(CddlGeneratorProject)' == '' ">$(MSBuildThisFileDirectory)..\src\CddlCSharpGenerator\CddlCSharpGenerator.csproj</CddlGeneratorProject>
+  </PropertyGroup>
+
+  <!-- Discover CDDL files if not provided -->
+  <ItemGroup Condition=" '@(Cddl)' == '' ">
+    <Cddl Include="**\*.cddl" Exclude="$(BaseIntermediateOutputPath)**\*;$(IntermediateOutputPath)**\*;bin\**\*;obj\**\*" />
+  </ItemGroup>
+
+  <!-- Make generated files visible to IDE/design-time -->
+  <ItemGroup>
+    <Compile Include="$(ResolvedCddlGenOutputDir)\**\*.cs" />
+  </ItemGroup>
+
+  <Target Name="GenerateCddlCSharp" BeforeTargets="BeforeBuild;CoreCompile;CompileDesignTime" Inputs="@(Cddl)" Outputs="$(ResolvedCddlGenOutputDir)\_stamp">
+    <Message Text="[CDDL] Generating C# from @(Cddl) → $(ResolvedCddlGenOutputDir)" Importance="High" />
+    <MakeDir Directories="$(ResolvedCddlGenOutputDir)" />
+    <Exec Command='dotnet run --project &quot;$(CddlGeneratorProject)&quot; -- @(Cddl-&gt;&apos;&quot;%(FullPath)&quot;&apos;, &apos; &apos;) -o &quot;$(ResolvedCddlGenOutputDir)&quot; -n &quot;$(CddlNamespace)&quot;' IgnoreExitCode="false" />
+
+    <!-- Avoid re-adding Compile includes here to prevent NETSDK1022 duplicates -->
+
+    <!-- Update a stamp file for incremental build -->
+    <WriteLinesToFile File="$(ResolvedCddlGenOutputDir)\_stamp" Lines="$(MSBuildThisFileFullPath)" Overwrite="true" />
+  </Target>
+</Project>
